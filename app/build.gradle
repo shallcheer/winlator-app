@@ -3,6 +3,32 @@ apply plugin: 'com.android.application'
 android {
     compileSdk 34
 
+    packagingOptions {
+        jniLibs {
+            pickFirsts += [
+                '**/libc++_shared.so',
+                '**/libFLAC.so',
+                '**/libfluidsynth.so',
+                '**/libfluidsynth-assetloader.so',
+                '**/libgio-2.0.so',
+                '**/libglib-2.0.so',
+                '**/libgmodule-2.0.so',
+                '**/libgobject-2.0.so',
+                '**/libgthread-2.0.so',
+                '**/libinstpatch-1.0.so',
+                '**/liboboe.so',
+                '**/libogg.so',
+                '**/libopus.so',
+                '**/libpcre.so',
+                '**/libpcreposix.so',
+                '**/libsndfile.so',
+                '**/libvorbis.so',
+                '**/libvorbisenc.so',
+                '**/libvorbisfile.so'
+            ]
+        }
+    }
+
     defaultConfig {
         applicationId 'com.winlator'
         minSdkVersion 26

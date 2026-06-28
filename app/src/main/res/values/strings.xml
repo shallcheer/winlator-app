@@ -21,6 +21,7 @@
     <string name="keyboard">Keyboard</string>
     <string name="toggle_fullscreen">Toggle Fullscreen</string>
     <string name="exit">Exit</string>
+    <string name="shutdown">Shut Down</string>
     <string name="no_control_element_selected">No control element selected</string>
     <string name="scale">Scale</string>
     <string name="shape">Shape</string>
@@ -52,6 +53,7 @@
     <string name="do_you_want_to_remove_this_preset">Do you want to remove this preset?</string>
     <string name="do_you_want_to_remove_this_component_version">Do you want to remove this component version?</string>
     <string name="do_you_want_to_end_this_process">Do you want to end this process?</string>
+    <string name="do_you_want_to_shutdown_this_session">Do you want to shut down this session?</string>
     <string name="controls_editor">Controls Editor</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>

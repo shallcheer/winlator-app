@@ -152,6 +152,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         drawerLayout = findViewById(R.id.DrawerLayout);
         drawerLayout.setOnApplyWindowInsetsListener((view, windowInsets) -> windowInsets.replaceSystemWindowInsets(0, 0, 0, 0));
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+        findViewById(R.id.BTShutdown).setOnClickListener((v) -> showShutdownDialog());
 
         NavigationView navigationView = findViewById(R.id.NavigationView);
         ProcessHelper.removeAllDebugCallbacks();
@@ -424,6 +425,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             AppUtils.restartApplication(this, options);
         }
         else AppUtils.restartApplication(this);
+    }
+
+    private void showShutdownDialog() {
+        ContentDialog.confirm(this, R.string.do_you_want_to_shutdown_this_session, this::exit);
     }
 
     private void setupWineSystemFiles() {

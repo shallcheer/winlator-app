@@ -21,4 +21,14 @@
         app:itemTextColor="?attr/colorPrimaryText"
         android:background="?attr/colorSecondarySurface"
         app:menu="@menu/xserver_menu"/>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/BTShutdown"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|bottom"
+        android:layout_margin="16dp"
+        android:contentDescription="@string/shutdown"
+        android:src="@drawable/icon_exit"
+        android:tint="#ffffff" />
 </androidx.drawerlayout.widget.DrawerLayout>
