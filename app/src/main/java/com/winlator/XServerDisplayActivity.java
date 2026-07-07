@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -25,6 +26,7 @@ import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.preference.PreferenceManager;
 
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.navigation.NavigationView;
 import com.winlator.alsaserver.ALSAClient;
 import com.winlator.container.AudioDrivers;
@@ -426,6 +428,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         else AppUtils.restartApplication(this);
     }
 
+    private void showShutdownDialog() {
+        ContentDialog.confirm(this, R.string.do_you_want_to_shutdown_this_session, this::exit);
+    }
+
     private void setupWineSystemFiles() {
         String appVersion = String.valueOf(AppUtils.getVersionCode(this));
         String rfsVersion = String.valueOf(rootFS.getVersion());
@@ -598,6 +604,21 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             frameRating.setVisibility(View.GONE);
             rootView.addView(frameRating);
         }
+
+        FloatingActionButton shutdownButton = new FloatingActionButton(this);
+        shutdownButton.setImageResource(R.drawable.icon_exit);
+        shutdownButton.setContentDescription(getString(R.string.shutdown));
+        shutdownButton.setOnClickListener((v) -> showShutdownDialog());
+
+        int margin = Math.round(getResources().getDisplayMetrics().density * 16);
+        FrameLayout.LayoutParams shutdownLayoutParams = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT
+        );
+        shutdownLayoutParams.gravity = Gravity.BOTTOM | Gravity.END;
+        shutdownLayoutParams.setMargins(margin, margin, margin, margin);
+        shutdownButton.setLayoutParams(shutdownLayoutParams);
+        rootView.addView(shutdownButton);
 
         if (shortcut != null) {
             String controlsProfile = shortcut.getExtra("controlsProfile");

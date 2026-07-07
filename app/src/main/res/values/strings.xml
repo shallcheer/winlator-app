@@ -21,6 +21,8 @@
     <string name="keyboard">Keyboard</string>
     <string name="toggle_fullscreen">Toggle Fullscreen</string>
     <string name="exit">Exit</string>
+    <string name="shutdown">Shutdown</string>
+    <string name="do_you_want_to_shutdown_this_session">Do you want to shutdown this session?</string>
     <string name="no_control_element_selected">No control element selected</string>
     <string name="scale">Scale</string>
     <string name="shape">Shape</string>
