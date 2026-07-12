@@ -3,6 +3,7 @@ package com.winlator.xserver;
 import android.view.KeyEvent;
 
 import androidx.collection.ArraySet;
+import androidx.preference.PreferenceManager;
 
 import com.winlator.core.AppUtils;
 import com.winlator.core.Bitmask;
@@ -100,8 +101,7 @@ public class Keyboard {
 
         int action = event.getAction();
         if (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP) {
-            int keyCode = event.getKeyCode();
-            if (keyCode < 0 || keyCode >= keycodeMap.length) return false; // Ignore unmapped key codes
+            int keyCode = normalizeKeyCode(event, event.getKeyCode());
             XKeycode xKeycode = keycodeMap[keyCode];
             if (xKeycode == null) return false;
 
@@ -125,6 +125,47 @@ public class Keyboard {
             }
         }
         return true;
+    }
+
+    private int normalizeKeyCode(KeyEvent event, int keyCode) {
+        if (!PreferenceManager.getDefaultSharedPreferences(xServer.activity).getBoolean("swap_external_keyboard_top_row", false)) {
+            return keyCode;
+        }
+
+        boolean functionPressed = (event.getMetaState() & KeyEvent.META_FUNCTION_ON) != 0;
+        if (functionPressed) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_1: return KeyEvent.KEYCODE_F1;
+                case KeyEvent.KEYCODE_2: return KeyEvent.KEYCODE_F2;
+                case KeyEvent.KEYCODE_3: return KeyEvent.KEYCODE_F3;
+                case KeyEvent.KEYCODE_4: return KeyEvent.KEYCODE_F4;
+                case KeyEvent.KEYCODE_5: return KeyEvent.KEYCODE_F5;
+                case KeyEvent.KEYCODE_6: return KeyEvent.KEYCODE_F6;
+                case KeyEvent.KEYCODE_7: return KeyEvent.KEYCODE_F7;
+                case KeyEvent.KEYCODE_8: return KeyEvent.KEYCODE_F8;
+                case KeyEvent.KEYCODE_9: return KeyEvent.KEYCODE_F9;
+                case KeyEvent.KEYCODE_0: return KeyEvent.KEYCODE_F10;
+                case KeyEvent.KEYCODE_MINUS: return KeyEvent.KEYCODE_F11;
+                case KeyEvent.KEYCODE_EQUALS: return KeyEvent.KEYCODE_F12;
+                default: return keyCode;
+            }
+        }
+
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_F1: return KeyEvent.KEYCODE_1;
+            case KeyEvent.KEYCODE_F2: return KeyEvent.KEYCODE_2;
+            case KeyEvent.KEYCODE_F3: return KeyEvent.KEYCODE_3;
+            case KeyEvent.KEYCODE_F4: return KeyEvent.KEYCODE_4;
+            case KeyEvent.KEYCODE_F5: return KeyEvent.KEYCODE_5;
+            case KeyEvent.KEYCODE_F6: return KeyEvent.KEYCODE_6;
+            case KeyEvent.KEYCODE_F7: return KeyEvent.KEYCODE_7;
+            case KeyEvent.KEYCODE_F8: return KeyEvent.KEYCODE_8;
+            case KeyEvent.KEYCODE_F9: return KeyEvent.KEYCODE_9;
+            case KeyEvent.KEYCODE_F10: return KeyEvent.KEYCODE_0;
+            case KeyEvent.KEYCODE_F11: return KeyEvent.KEYCODE_MINUS;
+            case KeyEvent.KEYCODE_F12: return KeyEvent.KEYCODE_EQUALS;
+            default: return keyCode;
+        }
     }
 
     private XKeycode getCustomXKeycodeForKeysym(int keysym) {

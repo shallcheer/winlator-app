@@ -67,6 +67,8 @@ public abstract class GeneralComponents {
                     return "dxwrapper";
                 case SOUNDFONT:
                     return "soundfont";
+                case ADRENOTOOLS_DRIVER:
+                    return "";
             }
 
             return "";
@@ -171,6 +173,12 @@ public abstract class GeneralComponents {
         return false;
     }
 
+    public static String getEffectiveIdentifier(Type type, Context context, String identifier, String defaultVersion) {
+        if (identifier == null || identifier.isEmpty()) return defaultVersion;
+        if (isBuiltinComponent(type, identifier)) return identifier;
+        return type.getSource(context, identifier).isFile() ? identifier : defaultVersion;
+    }
+
     public static String getDefinitivePath(Type type, Context context, String identifier) {
         if (identifier.isEmpty()) return null;
         if (type == Type.SOUNDFONT && isBuiltinComponent(type, identifier)) {
@@ -202,26 +210,30 @@ public abstract class GeneralComponents {
         return type.getSource(context, identifier).getPath();
     }
 
-    public static void extractFile(Type type, Context context, String identifier, String defaultVersion) {
-        extractFile(type, context, identifier, defaultVersion, null);
+    public static String extractFile(Type type, Context context, String identifier, String defaultVersion) {
+        return extractFile(type, context, identifier, defaultVersion, null);
     }
 
-    public static void extractFile(Type type, Context context, String identifier, String defaultVersion, TarCompressorUtils.OnExtractFileListener onExtractFileListener) {
+    public static String extractFile(Type type, Context context, String identifier, String defaultVersion, TarCompressorUtils.OnExtractFileListener onExtractFileListener) {
         File destination = type.getDestination(context);
+        String effectiveIdentifier = getEffectiveIdentifier(type, context, identifier, defaultVersion);
 
-        if (isBuiltinComponent(type, identifier)) {
-            String sourcePath = type.assetFolder()+"/"+type.lowerName()+"-"+identifier+".tzst";
+        if (isBuiltinComponent(type, effectiveIdentifier)) {
+            String sourcePath = type.assetFolder()+"/"+type.lowerName()+"-"+effectiveIdentifier+".tzst";
             TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, sourcePath, destination, onExtractFileListener);
         }
         else {
             File componentDir = getComponentDir(type, context);
-            File source = new File(componentDir, type.lowerName()+"-"+identifier+".tzst");
+            File source = new File(componentDir, type.lowerName()+"-"+effectiveIdentifier+".tzst");
             boolean success = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, source, destination, onExtractFileListener);
             if (!success) {
                 String sourcePath = type.assetFolder()+"/"+type.lowerName()+"-"+defaultVersion+".tzst";
                 TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, sourcePath, destination, onExtractFileListener);
+                effectiveIdentifier = defaultVersion;
             }
         }
+
+        return effectiveIdentifier;
     }
 
     private static String parseDisplayText(Type type, String filename) {

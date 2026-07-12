@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -119,6 +120,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     private String dxwrapper = Container.DEFAULT_DXWRAPPER;
     private ScreenInfo screenInfo = new ScreenInfo(Container.DEFAULT_SCREEN_SIZE);
     private KeyValueSet[] dxwrapperConfig;
+    private String startupDXWrapperConfig;
+    private String startupBox64Preset;
     private KeyValueSet[] graphicsDriverConfig = {new KeyValueSet(), new KeyValueSet()};
     private KeyValueSet audioDriverConfig;
     private String wincomponents;
@@ -198,9 +201,16 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             String dxwrapper = container.getDXWrapper();
             wincomponents = container.getWinComponents();
             String dxwrapperConfig = container.getDXWrapperConfig();
+            String box64Preset = container.getBox64Preset();
             String graphicsDriverConfig = container.getGraphicsDriverConfig();
             audioDriverConfig = new KeyValueSet(container.getAudioDriverConfig());
             screenInfo = new ScreenInfo(container.getScreenSize());
+
+            this.dxwrapper = dxwrapper;
+            this.wincomponents = wincomponents;
+            this.screenInfo = screenInfo;
+            this.startupDXWrapperConfig = null;
+            this.startupBox64Preset = box64Preset;
 
             if (shortcut != null) {
                 graphicsDriver = shortcut.getExtra("graphicsDriver", container.getGraphicsDriver());
@@ -208,9 +218,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 dxwrapper = shortcut.getExtra("dxwrapper", container.getDXWrapper());
                 wincomponents = shortcut.getExtra("wincomponents", container.getWinComponents());
                 dxwrapperConfig = shortcut.getExtra("dxwrapperConfig", container.getDXWrapperConfig());
+                box64Preset = shortcut.getExtra("box64Preset", container.getBox64Preset());
                 graphicsDriverConfig = shortcut.getExtra("graphicsDriverConfig", container.getGraphicsDriverConfig());
                 audioDriverConfig = new KeyValueSet(shortcut.getExtra("audioDriverConfig", container.getAudioDriverConfig()));
                 screenInfo = new ScreenInfo(shortcut.getExtra("screenSize", container.getScreenSize()));
+
+                this.dxwrapper = dxwrapper;
+                this.wincomponents = wincomponents;
+                this.screenInfo = screenInfo;
+                this.startupBox64Preset = box64Preset;
 
                 String dinputMapperType = shortcut.getExtra("dinputMapperType");
                 if (!dinputMapperType.isEmpty()) winHandler.gamepadHandler.setDInputMapperType(Byte.parseByte(dinputMapperType));
@@ -221,6 +237,12 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 Intent intent = getIntent();
                 if (intent.hasExtra("exec_path")) win32AppWorkarounds.applyStartupWorkarounds(FileUtils.getName(intent.getStringExtra("exec_path")));
             }
+
+            dxwrapper = this.dxwrapper;
+            wincomponents = this.wincomponents;
+            screenInfo = this.screenInfo;
+            if (startupDXWrapperConfig != null) dxwrapperConfig = startupDXWrapperConfig;
+            if (startupBox64Preset != null) box64Preset = startupBox64Preset;
 
             this.graphicsDriver = GraphicsDrivers.parseIdentifiers(graphicsDriver);
             this.graphicsDriverConfig = GraphicsDrivers.parseConfigs(graphicsDriver, graphicsDriverConfig);
@@ -502,7 +524,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             if (shortcut != null) envVars.putAll(shortcut.getExtra("envVars"));
             if (!envVars.has("WINEESYNC")) envVars.put("WINEESYNC", "1");
 
-            guestProgramLauncherComponent.setBox64Preset(shortcut != null ? shortcut.getExtra("box64Preset", container.getBox64Preset()) : container.getBox64Preset());
+            guestProgramLauncherComponent.setBox64Preset(startupBox64Preset != null ? startupBox64Preset : (shortcut != null ? shortcut.getExtra("box64Preset", container.getBox64Preset()) : container.getBox64Preset()));
         }
 
         environment = new XEnvironment(this, rootFS);
@@ -708,7 +730,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
         String cacheId = "";
         if (graphicsDriver[0].equals(GraphicsDrivers.TURNIP)) {
-            cacheId += graphicsDriver[0]+"-"+graphicsDriverConfig[0].get("version", DefaultVersion.TURNIP);
+            String version = graphicsDriverConfig[0].get("version", DefaultVersion.TURNIP);
+            cacheId += graphicsDriver[0]+"-"+GeneralComponents.getEffectiveIdentifier(GeneralComponents.Type.TURNIP, this, version, DefaultVersion.TURNIP);
         }
         else cacheId += graphicsDriver[0]+"-"+DefaultVersion.valueOf(graphicsDriver[0]);
         cacheId += "-"+graphicsDriver[1]+"-"+DefaultVersion.valueOf(graphicsDriver[1]);
@@ -794,15 +817,19 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         String cacheId = "";
         if (dxwrapper.equals(DXWrappers.DXVK)) {
             DXVKConfigDialog.setEnvVars(this, dxwrapperConfig[0], envVars);
-            cacheId += dxwrapper+"-"+dxwrapperConfig[0].get("version", DefaultVersion.DXVK(graphicsDriver[0]));
+            String defaultVersion = DefaultVersion.DXVK(graphicsDriver[0]);
+            String version = dxwrapperConfig[0].get("version", defaultVersion);
+            cacheId += dxwrapper+"-"+GeneralComponents.getEffectiveIdentifier(GeneralComponents.Type.DXVK, this, version, defaultVersion);
         }
         else if (dxwrapper.equals(DXWrappers.WINED3D)) {
             WineD3DConfigDialog.setEnvVars(dxwrapperConfig[0], envVars);
-            cacheId += dxwrapper+"-"+dxwrapperConfig[0].get("version", DefaultVersion.WINED3D);
+            String version = dxwrapperConfig[0].get("version", DefaultVersion.WINED3D);
+            cacheId += dxwrapper+"-"+GeneralComponents.getEffectiveIdentifier(GeneralComponents.Type.WINED3D, this, version, DefaultVersion.WINED3D);
         }
 
         String ddrawWrapper = dxwrapperConfig[0].get("ddrawWrapper", DXWrappers.WINED3D);
-        cacheId += "-"+DXWrappers.VKD3D+"-"+dxwrapperConfig[1].get("version", DefaultVersion.VKD3D)+"-"+ddrawWrapper;
+        String vkd3dVersion = dxwrapperConfig[1].get("version", DefaultVersion.VKD3D);
+        cacheId += "-"+DXWrappers.VKD3D+"-"+GeneralComponents.getEffectiveIdentifier(GeneralComponents.Type.VKD3D, this, vkd3dVersion, DefaultVersion.VKD3D)+"-"+ddrawWrapper;
         boolean changed = !cacheId.equals(container.getExtra("dxwrapper"));
         VKD3DConfigDialog.setEnvVars(dxwrapperConfig[1], envVars);
 
@@ -825,8 +852,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         else if (dxwrapper.equals(DXWrappers.DXVK)) {
             final boolean[] hasD3D8DllFile = {false};
             final boolean[] hasD3D10DllFile = {false};
+            String defaultVersion = DefaultVersion.DXVK(graphicsDriver[0]);
+            String version = dxwrapperConfig[0].get("version", defaultVersion);
 
-            GeneralComponents.extractFile(GeneralComponents.Type.DXVK, this, dxwrapperConfig[0].get("version"), DefaultVersion.DXVK(graphicsDriver[0]), (destination, size) -> {
+            GeneralComponents.extractFile(GeneralComponents.Type.DXVK, this, version, defaultVersion, (destination, size) -> {
                 String name = destination.getName();
                 if (name.equals("d3d10.dll")) {
                     hasD3D10DllFile[0] = true;
@@ -1010,6 +1039,14 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     public void setDXWrapper(String dxwrapper) {
         this.dxwrapper = dxwrapper;
+    }
+
+    public void setDXWrapperConfig(String dxwrapperConfig) {
+        startupDXWrapperConfig = dxwrapperConfig;
+    }
+
+    public void setBox64Preset(String box64Preset) {
+        startupBox64Preset = box64Preset;
     }
 
     public ScreenInfo getScreenInfo() {

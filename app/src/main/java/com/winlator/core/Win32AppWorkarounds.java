@@ -1,6 +1,7 @@
 package com.winlator.core;
 
 import com.winlator.XServerDisplayActivity;
+import com.winlator.box64.Box64Preset;
 import com.winlator.container.Container;
 import com.winlator.container.DXWrappers;
 import com.winlator.winhandler.WinEnums;
@@ -41,6 +42,14 @@ public class Win32AppWorkarounds {
         String getValue();
     }
 
+    private interface DXWrapperConfigWorkaround extends Workaround {
+        String getValue();
+    }
+
+    private interface Box64PresetWorkaround extends Workaround {
+        String getValue();
+    }
+
     private interface WinComponentsWorkaround extends Workaround {
         void setValue(KeyValueSet wincomponents);
     }
@@ -61,6 +70,12 @@ public class Win32AppWorkarounds {
         }
         else if (workaround instanceof DXWrapperWorkaround) {
             activity.setDXWrapper(((DXWrapperWorkaround)workaround).getValue());
+        }
+        else if (workaround instanceof DXWrapperConfigWorkaround) {
+            activity.setDXWrapperConfig(((DXWrapperConfigWorkaround)workaround).getValue());
+        }
+        else if (workaround instanceof Box64PresetWorkaround) {
+            activity.setBox64Preset(((Box64PresetWorkaround)workaround).getValue());
         }
         else if (workaround instanceof WinComponentsWorkaround) {
             KeyValueSet wincomponents = new KeyValueSet(Container.DEFAULT_WINCOMPONENTS);
@@ -116,12 +131,25 @@ public class Win32AppWorkarounds {
         }
     }
 
+    private static void appendEnvVarValue(EnvVars envVars, String name, String value) {
+        String currentValue = envVars.get(name);
+        if (currentValue.isEmpty()) {
+            envVars.put(name, value);
+            return;
+        }
+
+        for (String item : currentValue.split(",")) {
+            if (item.equals(value)) return;
+        }
+        envVars.put(name, currentValue+","+value);
+    }
+
     private Workaround getWorkaroundFor(String className) {
         String appIdentifier;
         if (className.startsWith("steam://")) {
             appIdentifier = className.substring(className.lastIndexOf("/") + 1);
         }
-        else appIdentifier = className.toLowerCase(Locale.ENGLISH);
+        else appIdentifier = FileUtils.getName(className).toLowerCase(Locale.ENGLISH);
 
         switch (appIdentifier) {
             case "sonicgenerations.exe":
@@ -153,6 +181,36 @@ public class Win32AppWorkarounds {
                 return (WinComponentsWorkaround) (wincomponents) -> wincomponents.put("directshow", "1");
             case "discipl2.exe":
                 return (DXWrapperWorkaround) () -> DXWrappers.WINED3D;
+            case "hades ii.exe":
+            case "hades2.exe":
+            case "1145350":
+                return new MultiWorkaround(
+                    (EnvVarsWorkaround) (envVars) -> {
+                        envVars.put("WINEESYNC", "0");
+                        envVars.remove("MESA_VK_WSI_USE_HWBUF");
+                        envVars.put("MESA_VK_WSI_FORCE_WAIT_FOR_FENCES", "1");
+                        appendEnvVarValue(envVars, "TU_DEBUG", "sysmem");
+                    },
+                    (DXWrapperWorkaround) () -> DXWrappers.DXVK,
+                    (DXWrapperConfigWorkaround) () -> (new KeyValueSet()).put("version", "2.4.1").toString()
+                );
+            case "hollow_knight.exe":
+            case "hollow knight.exe":
+            case "hollowknight.exe":
+            case "367520":
+            case "silksong.exe":
+            case "hollow knight silksong.exe":
+                return new MultiWorkaround(
+                    (EnvVarsWorkaround) (envVars) -> {
+                        envVars.put("BOX64_PROFILE", "fastest");
+                        envVars.put("BOX64_DYNAREC_DIRTY", "1");
+                        envVars.put("BOX64_DYNAREC_PAUSE", "1");
+                        envVars.put("MESA_VK_WSI_PRESENT_MODE", "immediate");
+                        envVars.put("EXTRA_EXEC_ARGS", "-force-vulkan -window-mode exclusive");
+                    },
+                    (Box64PresetWorkaround) () -> Box64Preset.PERFORMANCE,
+                    (DXWrapperWorkaround) () -> DXWrappers.DXVK
+                );
             default:
                 return null;
         }

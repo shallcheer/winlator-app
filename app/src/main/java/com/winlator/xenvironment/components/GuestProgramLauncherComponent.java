@@ -119,11 +119,17 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         Context context = environment.getContext();
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
         String box64Version = preferences.getString("box64_version", DefaultVersion.BOX64);
+        String effectiveBox64Version = GeneralComponents.getEffectiveIdentifier(GeneralComponents.Type.BOX64, context, box64Version, DefaultVersion.BOX64);
+
+        if (!effectiveBox64Version.equals(box64Version)) {
+            preferences.edit().putString("box64_version", effectiveBox64Version).apply();
+        }
+
         String currentBox64Version = preferences.getString("current_box64_version", "");
 
-        if (!box64Version.equals(currentBox64Version)) {
-            GeneralComponents.extractFile(GeneralComponents.Type.BOX64, context, box64Version, DefaultVersion.BOX64);
-            preferences.edit().putString("current_box64_version", box64Version).apply();
+        if (!effectiveBox64Version.equals(currentBox64Version)) {
+            String extractedBox64Version = GeneralComponents.extractFile(GeneralComponents.Type.BOX64, context, box64Version, DefaultVersion.BOX64);
+            preferences.edit().putString("current_box64_version", extractedBox64Version).apply();
         }
     }
 
